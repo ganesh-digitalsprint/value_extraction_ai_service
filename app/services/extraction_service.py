@@ -1,5 +1,6 @@
 from app.services.metric_match_service import match_metric
 from app.services.date_normalization_service import normalize_date
+from app.services.gemini_reasoning_service import generate_reasoning
 from app.utils.excel_utils import excel_cell
 
 def extract_value(csv_data, target_metric, reporting_period):
@@ -32,13 +33,26 @@ def extract_value(csv_data, target_metric, reporting_period):
         if row_idx is not None:
             value = csv_data.iloc[row_idx, col_idx]
             print(f"✅ Found value: {value} at row {row_idx}, col {col_idx}")
+            
+            # Generate AI-powered reasoning
+            reasoning = generate_reasoning(
+                strategy="Matrix",
+                target_metric=target_metric,
+                target_period=reporting_period,
+                matched_metric=matched_metric,
+                row_idx=row_idx,
+                col_idx=col_idx,
+                headers=headers,
+                first_column_values=label_column
+            )
+            
             return {
                 "found": True,
                 "value": str(value),
                 "cell_address": excel_cell(row_idx, col_idx),
                 "confidence": "high",
                 "strategy_used": "Matrix",
-                "reasoning": f"Matched '{matched_metric}' with reporting period '{target_period_norm}'"
+                "reasoning": reasoning
             }
         else:
             print(f"❌ Strategy A: Metric not found in first column")
@@ -61,13 +75,26 @@ def extract_value(csv_data, target_metric, reporting_period):
             if col_idx is not None:
                 value = csv_data.iloc[row_idx, col_idx]
                 print(f"✅ Found value: {value} at row {row_idx}, col {col_idx}")
+                
+                # Generate AI-powered reasoning
+                reasoning = generate_reasoning(
+                    strategy="Table",
+                    target_metric=target_metric,
+                    target_period=reporting_period,
+                    matched_metric=matched_metric,
+                    row_idx=row_idx,
+                    col_idx=col_idx,
+                    headers=headers,
+                    first_column_values=None
+                )
+                
                 return {
                     "found": True,
                     "value": str(value),
                     "cell_address": excel_cell(row_idx, col_idx),
                     "confidence": "medium",
                     "strategy_used": "Table",
-                    "reasoning": f"Date row matched, metric '{matched_metric}' found in header"
+                    "reasoning": reasoning
                 }
 
     print(f"❌ Both strategies failed")
